@@ -2,6 +2,22 @@
 
 Permite que Claude cree, edite y revise cronogramas en **MS Project de escritorio**.
 
+## Instalación automática
+
+Con **Claude Code** (o la pestaña **Code** de Claude Desktop en una sesión local de su PC), escriba:
+
+> Instala este MCP: https://github.com/biongonzales/MCP_MSProject
+
+El asistente debe seguir [CLAUDE.md](CLAUDE.md). Un chat normal de Claude no puede ejecutar comandos en su PC; en ese caso pegue en **PowerShell**:
+
+```powershell
+irm https://raw.githubusercontent.com/biongonzales/MCP_MSProject/main/instalar.ps1 | iex
+```
+
+El mismo comando sirve para actualizar. Conserva los demás servidores MCP y guarda un respaldo de la configuración. Ejecuta código descargado de este repositorio: úselo solo si confía en él.
+
+Las secciones de instalación manual de más abajo quedan como alternativa.
+
 ## Requisitos
 
 - Windows con MS Project de escritorio instalado (Standard o Professional). No sirve para Project para la web ni Planner.
@@ -110,9 +126,26 @@ El punto 12 añade 600 días a una tarea crítica y luego la restaura. Solo se e
 
 No distingue las tareas de esfuerzo continuo (LOE), y los umbrales son los de uso habitual: confirme los que exija su contrato.
 
+## Recursos, costos y seguimiento
+
+| Para | Pida a Claude |
+|---|---|
+| Recursos | "Crea el recurso Ing. residente, de trabajo, a 60 por hora" |
+| Asignación | "Asígnalo a la tarea 4 al 50 %" |
+| Sobreasignación | "Revisa sobreasignaciones y propón cómo nivelar" |
+| Línea base | "Guarda la línea base" (después de cargar costos) |
+| Corte | "Fecha de estado 2027-02-15; la tarea 4 empezó el 2027-01-12 y va al 60 %" |
+| Valor ganado | "Calcula el valor ganado y explícame SPI y CPI" |
+| Reprogramar | "Reprograma lo pendiente desde el 2027-02-16" |
+| Calendario | "Se trabaja de lunes a sábado" |
+
+Para mejorar el plan, escriba: **"Ayúdame a mejorar mi cronograma"**.
+
+No cubre: tablas de tasas múltiples, informes y gráficos propios de Project (curva S), campos personalizados, subproyectos ni Project Server. Eso se hace en Project.
+
 ## Herramientas
 
-`abrir_proyecto`, `info_proyecto`, `listar_tareas`, `crear_cronograma`, `revisar_cronograma`, `evaluar_dcma`, `agregar_tarea`, `modificar_tarea`, `vincular_tareas`, `desvincular_tareas`, `eliminar_tarea`, `guardar_linea_base`, `guardar_proyecto`.
+`abrir_proyecto`, `info_proyecto`, `listar_tareas`, `crear_cronograma`, `revisar_cronograma`, `evaluar_dcma`, `agregar_tarea`, `modificar_tarea`, `vincular_tareas`, `desvincular_tareas`, `eliminar_tarea`, `guardar_linea_base`, `guardar_proyecto`, `definir_recurso`, `listar_recursos`, `asignar_recurso`, `quitar_recurso`, `fijar_costo_fijo`, `fijar_fecha_estado`, `registrar_avance`, `reprogramar_pendiente`, `nivelar_recursos`, `configurar_semana_laboral`, `valor_ganado`.
 
 ## Problemas frecuentes
 
@@ -124,4 +157,4 @@ No distingue las tareas de esfuerzo continuo (LOE), y los umbrales son los de us
 
 ## Estado de las pruebas
 
-La lógica se probó con un simulador de MS Project (`python -m pytest`, requiere `pip install pytest`). En una PC con Windows se comprobó la instalación de dependencias, la creación de la configuración y la carga del servidor. La conexión desde Claude Desktop funcionó en esa PC. Las correcciones posteriores (hora de inicio a las 08:00 y ruta de guardado) están probadas solo con el simulador.
+La lógica se probó con un simulador de MS Project (`python -m pytest`, requiere `pip install pytest`). En una PC con Windows se comprobó la instalación de dependencias, la creación de la configuración y la carga del servidor. La conexión desde Claude Desktop funcionó en esa PC. Las correcciones posteriores (hora de inicio, ruta de guardado, recursos, costos, seguimiento, valor ganado e instalador automático) están probadas solo con el simulador.

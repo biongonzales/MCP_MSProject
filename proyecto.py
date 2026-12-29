@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+from control import Control
 from dcma import evaluar
 from revision import TIPOS_VINCULO, validar_tareas
 
@@ -42,7 +43,9 @@ def _a_datetime(texto: str, hora: int = 8) -> datetime:
     return datetime(d.year, d.month, d.day, hora, tzinfo=timezone.utc)
 
 
-class Proyecto:
+class Proyecto(Control):
+    _a_fecha = staticmethod(lambda texto, hora: _a_datetime(texto, hora))
+
     def __init__(self, app=None):
         self._app = app
 
@@ -127,6 +130,10 @@ class Proyecto:
                 "inicio_real": _fecha(t.ActualStart),
                 "fin_real": _fecha(t.ActualFinish),
                 "recursos": [a.ResourceName for a in t.Assignments],
+                "costo": float(t.Cost),
+                "costo_fijo": float(t.FixedCost),
+                "costo_real": float(t.ActualCost),
+                "costo_linea_base": float(t.BaselineCost),
                 "predecesoras": predecesoras,
             })
         return salida

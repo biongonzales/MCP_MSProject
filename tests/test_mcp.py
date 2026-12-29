@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 import server
+from control import indicadores
 from proyecto import Proyecto
 from revision import revisar, validar_tareas
 
@@ -30,7 +31,9 @@ class Asignaciones(list):
 
     def Add(self, TaskID, ResourceID):
         nombre = self.recursos[ResourceID - 1].Name
-        self.append(type("A", (), {"ResourceName": nombre})())
+        lista = self
+        a = type("A", (), {"ResourceName": nombre, "Delete": lambda yo: lista.remove(yo)})()
+        self.append(a)
 
 
 class Tarea:
@@ -44,6 +47,8 @@ class Tarea:
         self.Deadline = self.BaselineFinish = "NA"
         self.ActualStart = self.ActualFinish = "NA"
         self.BaselineDuration, self.Estimated = 0, False
+        self.Cost = self.FixedCost = self.ActualCost = self.BaselineCost = 0
+        self.BCWS = self.BCWP = self.ACWP = 0
         self.TaskDependencies = Dependencias(self)
         self.Assignments = Asignaciones(recursos)
 
@@ -55,7 +60,8 @@ class Tarea:
 
 class Recursos(list):
     def Add(self, nombre):
-        r = type("R", (), {"Name": nombre, "ID": len(self) + 1})()
+        r = type("R", (), {"Name": nombre, "ID": len(self) + 1, "Type": 0, "StandardRate": 0,
+                           "MaxUnits": 1.0, "Overallocated": False, "Work": 0, "Cost": 0})()
         self.append(r)
         return r
 
@@ -85,6 +91,9 @@ class App:
 
     def FileSaveAs(self, ruta):
         self.ActiveProject.FullName = ruta
+
+    def UpdateProject(self, todo, fecha, accion):
+        self.reprogramado = (todo, fecha, accion)
 
     def CalculateProject(self):
         # El fin simulado se mueve con la duración total.
@@ -185,3 +194,64 @@ def test_guardar_exige_la_carpeta_elegida_por_el_usuario(tmp_path):
     with pytest.raises(ValueError):
         proyecto.guardar()
     assert proyecto.guardar(f'"{tmp_path / "plan"}"') == str(tmp_path / "plan.mpp")
+
+
+def _con_plan():
+    app = App()
+    proyecto = Proyecto(app)
+    proyecto.crear_cronograma("2027-01-11", PLAN)
+    p = app.ActiveProject
+    for t in p.Tasks:
+        t.Finish = datetime(2027, 1, 20)
+    return app, proyecto, p
+
+
+def test_recursos_y_asignaciones():
+    _, proyecto, p = _con_plan()
+    proyecto.definir_recurso("Luis", "trabajo", tarifa=50, capacidad_pct=200)
+    proyecto.asignar_recurso(2, "Luis", dedicacion_pct=50)
+    assert proyecto.listar_recursos()[-1]["capacidad_pct"] == 200
+    assert p.Tasks[1].Assignments[-1].Units == 0.5
+    proyecto.quitar_recurso(2, "Luis")
+    assert [a.ResourceName for a in p.Tasks[1].Assignments] == ["Ana"]
+
+    proyecto.definir_recurso("Viáticos", "costo")
+    proyecto.asignar_recurso(2, "Viáticos", monto=300)
+    assert p.Tasks[1].Assignments[-1].Cost == 300
+    for llamada in (lambda: proyecto.asignar_recurso(2, "Viáticos", cantidad=1),
+                    lambda: proyecto.definir_recurso("Viáticos", tarifa=1),
+                    lambda: proyecto.asignar_recurso(1, "Ana"),
+                    lambda: proyecto.asignar_recurso(2, "Nadie")):
+        with pytest.raises(ValueError):
+            llamada()
+
+
+def test_costo_real_requiere_autorizacion():
+    _, proyecto, p = _con_plan()
+    p.AutoCalcCosts = True
+    with pytest.raises(ValueError):
+        proyecto.registrar_avance(2, avance_pct=50, costo_real=100)
+    assert p.AutoCalcCosts and p.Tasks[1].PercentComplete == 0
+    proyecto.registrar_avance(2, "2027-01-11", 50, costo_real=100, permitir_costo_manual=True)
+    assert p.Tasks[1].ActualCost == 100 and p.Tasks[1].ActualStart.hour == 8
+
+
+def test_reprogramar_y_valor_ganado():
+    app, proyecto, p = _con_plan()
+    proyecto.reprogramar_pendiente("2027-01-18")
+    assert app.reprogramado[2] == 2 and app.reprogramado[1].hour == 8
+
+    with pytest.raises(ValueError):
+        proyecto.valor_ganado()
+    proyecto.fijar_fecha_estado("2027-01-15")
+    p.CurrencySymbol = "S/"
+    p.ProjectSummaryTask = type("T", (), {"BaselineCost": 1000, "BCWS": 500, "BCWP": 400, "ACWP": 500})()
+    informe = proyecto.valor_ganado()["proyecto"]
+    assert (informe["SPI"], informe["CPI"], informe["EAC"], informe["VAC"]) == (0.8, 0.8, 1250, -250)
+    assert indicadores(100, 0, 0, 0)["SPI"] is None
+
+
+def test_herramientas_de_control_publicadas():
+    nombres = {t.name for t in asyncio.run(server.mcp.list_tools())}
+    assert {"definir_recurso", "asignar_recurso", "registrar_avance", "valor_ganado",
+            "nivelar_recursos", "configurar_semana_laboral"} <= nombres

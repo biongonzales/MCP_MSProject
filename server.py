@@ -12,7 +12,15 @@ from revision import revisar
 mcp = FastMCP(
     "ms-project",
     instructions=(
-        "Crea, edita y revisa cronogramas en MS Project de escritorio. Antes de editar, lea las "
+        "Actúe como asistente de planificación y control sobre MS Project de escritorio. Hable en "
+        "el idioma del usuario. Cuando pida ayuda con un cronograma: lea tareas y recursos, "
+        "revíselo, explique los problemas en lenguaje sencillo, proponga mejoras ordenadas por "
+        "impacto (qué cambiar, por qué y qué efecto tiene) y aplique solo las que apruebe. Tras "
+        "cambiar algo, informe cómo quedaron el fin, la ruta crítica y el costo. No invente "
+        "duraciones, tarifas ni avances: pídalos o márquelos como supuestos por validar. "
+        "Orden recomendado: alcance y tareas, vínculos, recursos y costos, nivelación, línea "
+        "base, y en cada corte fecha de estado, avance, valor ganado y reprogramación. "
+        "Antes de editar, lea las "
         "tareas. Pida confirmación al usuario antes de eliminar o sobrescribir. Los cambios no "
         "se escriben en disco hasta llamar a guardar. Antes de guardar un proyecto por primera "
         "vez o con otro nombre, pregunte al usuario la carpeta y el nombre del archivo y espere "
@@ -143,6 +151,98 @@ def desvincular_tareas(id_predecesora: int, id_sucesora: int) -> str:
 def eliminar_tarea(id_tarea: int) -> str:
     """Elimina una tarea que no sea de resumen. Confirmar antes con el usuario."""
     return proyecto.eliminar_tarea(id_tarea)
+
+
+TipoRecurso = Literal["trabajo", "material", "costo"]
+
+
+@mcp.tool()
+def definir_recurso(nombre: str, tipo: TipoRecurso | None = None, tarifa: float | None = None,
+                    tarifa_extra: float | None = None, costo_por_uso: float | None = None,
+                    capacidad_pct: float | None = None, unidad_material: str | None = None) -> str:
+    """Crea o actualiza un recurso. tarifa: por hora (trabajo) o por unidad (material)."""
+    return proyecto.definir_recurso(nombre, tipo, tarifa, tarifa_extra, costo_por_uso,
+                                    capacidad_pct, unidad_material)
+
+
+@mcp.tool()
+def listar_recursos() -> list[dict]:
+    """Recursos con tarifa, capacidad, sobreasignación, trabajo y costo."""
+    return proyecto.listar_recursos()
+
+
+@mcp.tool()
+def asignar_recurso(id_tarea: int, recurso: str, dedicacion_pct: float | None = None,
+                    cantidad: float | None = None, monto: float | None = None) -> str:
+    """Asigna o ajusta un recurso existente: dedicacion_pct (trabajo), cantidad (material)
+    o monto (costo). Puede cambiar la duración según el tipo de tarea."""
+    return proyecto.asignar_recurso(id_tarea, recurso, dedicacion_pct, cantidad, monto)
+
+
+@mcp.tool()
+def quitar_recurso(id_tarea: int, recurso: str) -> str:
+    """Retira un recurso de una tarea. Confirmar antes con el usuario."""
+    return proyecto.quitar_recurso(id_tarea, recurso)
+
+
+@mcp.tool()
+def fijar_costo_fijo(id_tarea: int, monto: float) -> str:
+    """Define el costo fijo de una tarea."""
+    return proyecto.fijar_costo_fijo(id_tarea, monto)
+
+
+@mcp.tool()
+def fijar_fecha_estado(fecha: str) -> str:
+    """Define la fecha de corte del seguimiento (AAAA-MM-DD)."""
+    return proyecto.fijar_fecha_estado(fecha)
+
+
+@mcp.tool()
+def registrar_avance(id_tarea: int, inicio_real: str | None = None, avance_pct: int | None = None,
+                     fin_real: str | None = None, trabajo_real_horas: float | None = None,
+                     costo_real: float | None = None, permitir_costo_manual: bool = False) -> str:
+    """Registra datos reales informados por el usuario. permitir_costo_manual desactiva el
+    cálculo automático de costos del proyecto: usar solo con su autorización."""
+    return proyecto.registrar_avance(id_tarea, inicio_real, avance_pct, fin_real,
+                                     trabajo_real_horas, costo_real, permitir_costo_manual)
+
+
+@mcp.tool()
+def reprogramar_pendiente(desde: str) -> str:
+    """Mueve el trabajo no realizado a partir de una fecha. Confirmar antes con el usuario."""
+    return proyecto.reprogramar_pendiente(desde)
+
+
+@mcp.tool()
+def nivelar_recursos(deshacer: bool = False) -> dict:
+    """Nivela sobreasignaciones (puede retrasar el fin) o, con deshacer, quita la nivelación.
+    Confirmar antes con el usuario."""
+    return proyecto.nivelar(deshacer)
+
+
+@mcp.tool()
+def configurar_semana_laboral(dias_laborables: list[str], inicio: str = "08:00",
+                              fin_manana: str = "12:00", inicio_tarde: str = "13:00",
+                              fin: str = "17:00") -> str:
+    """Días (lunes ... sabado, domingo, sin tildes) y horario del calendario del proyecto."""
+    return proyecto.configurar_semana(dias_laborables, inicio, fin_manana, inicio_tarde, fin)
+
+
+@mcp.tool()
+def valor_ganado() -> dict:
+    """PV, EV, AC, SV, CV, SPI, CPI, EAC, ETC, VAC y TCPI a la fecha de estado."""
+    return proyecto.valor_ganado()
+
+
+@mcp.prompt()
+def asistente_cronograma() -> str:
+    """Asistente que ayuda a mejorar el cronograma abierto."""
+    return (
+        "Ayúdame a mejorar el cronograma abierto en MS Project. Primero léelo y revísalo "
+        "(tareas, recursos, revisión de calidad y, si hay línea base, valor ganado). Luego dime "
+        "en lenguaje sencillo qué está bien, qué está mal y las mejoras ordenadas por impacto. "
+        "Pregúntame lo que falte y no cambies nada sin mi aprobación."
+    )
 
 
 @mcp.tool()
