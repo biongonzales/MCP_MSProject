@@ -209,7 +209,18 @@ class Proyecto:
         app = self.app
         p = self._activo(app)
         if ruta:
-            destino = Path(ruta).expanduser().resolve()
+            # Al copiar una ruta desde Windows suele venir entre comillas.
+            destino = Path(ruta.strip().strip('"')).expanduser()
+            # Un nombre suelto acabaría en Documentos sin que el usuario lo eligiera.
+            if not destino.is_absolute():
+                raise ValueError(
+                    "Falta la carpeta. Pregunte al usuario dónde guardar y envíe la ruta "
+                    "completa, por ejemplo C:\\cronogramas\\plan.mpp"
+                )
+            if destino.is_dir():
+                raise ValueError(f"{destino} es una carpeta: pregunte al usuario el nombre del archivo.")
+            if not destino.parent.is_dir():
+                raise ValueError(f"No existe la carpeta {destino.parent}. Confirme la ruta con el usuario.")
             if destino.suffix.lower() != ".mpp":
                 destino = destino.with_name(destino.name + ".mpp")
             if destino.exists() and not sobrescribir:
@@ -221,7 +232,9 @@ class Proyecto:
                 app.DisplayAlerts = True
         else:
             if not p.Path:
-                raise ValueError("El proyecto nunca se ha guardado: indique una ruta.")
+                raise ValueError(
+                    "El proyecto nunca se ha guardado: pregunte al usuario en qué carpeta y con qué nombre."
+                )
             app.FileSave()
         return p.FullName
 

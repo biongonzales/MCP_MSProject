@@ -83,6 +83,9 @@ class App:
         p.Calendar.Exceptions = type("E", (), {"Add": lambda self, **kw: None})()
         self.Projects = type("Ps", (), {"Add": lambda _: p})()
 
+    def FileSaveAs(self, ruta):
+        self.ActiveProject.FullName = ruta
+
     def CalculateProject(self):
         # El fin simulado se mueve con la duración total.
         p = self.ActiveProject
@@ -172,3 +175,13 @@ def test_inicio_a_las_08_sin_desfase_de_zona_horaria():
     assert p.ProjectStart.utcoffset() == timedelta(0)
     assert p.ProjectStart.astimezone(timezone.utc).hour == 8
     assert (p.DefaultStartTime, p.DefaultFinishTime) == ("08:00", "17:00")
+
+
+def test_guardar_exige_la_carpeta_elegida_por_el_usuario(tmp_path):
+    proyecto = Proyecto(App())
+    for ruta in ("plan", "plan.mpp", str(tmp_path), str(tmp_path / "no_existe" / "plan")):
+        with pytest.raises(ValueError):
+            proyecto.guardar(ruta)
+    with pytest.raises(ValueError):
+        proyecto.guardar()
+    assert proyecto.guardar(f'"{tmp_path / "plan"}"') == str(tmp_path / "plan.mpp")

@@ -92,6 +92,8 @@ Haga la prueba con una **copia** de un cronograma, no con el original.
 - "Vincula la tarea 5 con la 8 y dime cómo cambia la ruta crítica."
 - "Guárdalo como `C:\cronogramas\plan_v1.mpp`."
 
+Claude debe preguntar la carpeta y el nombre antes de guardar un proyecto nuevo; el servidor rechaza un nombre sin ruta completa. La carpeta debe existir.
+
 ## Qué revisa
 
 Tareas sin predecesora o sucesora, adelantos y posposiciones, vínculos distintos de Fin-Comienzo, vínculos en resúmenes, restricciones rígidas, holgura negativa o excesiva, duraciones largas, programación manual, tareas sin recursos, atrasos, fechas límite incumplidas, avance futuro, desviación frente a la línea base y ruta crítica.
@@ -122,4 +124,4 @@ No distingue las tareas de esfuerzo continuo (LOE), y los umbrales son los de us
 
 ## Estado de las pruebas
 
-La lógica se probó con un simulador de MS Project (`python -m pytest`, requiere `pip install pytest`). En una PC con Windows se comprobó la instalación de dependencias, la creación de la configuración y la carga del servidor. La conexión desde Claude Desktop funcionó en esa PC. Las correcciones posteriores (hora de inicio a las 08:00) están probadas solo con el simulador.
+La lógica se probó con un simulador de MS Project (`python -m pytest`, requiere `pip install pytest`). En una PC con Windows se comprobó la instalación de dependencias, la creación de la configuración y la carga del servidor. La conexión desde Claude Desktop funcionó en esa PC. Las correcciones posteriores (hora de inicio a las 08:00 y ruta de guardado) están probadas solo con el simulador.

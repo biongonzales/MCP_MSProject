@@ -14,7 +14,9 @@ mcp = FastMCP(
     instructions=(
         "Crea, edita y revisa cronogramas en MS Project de escritorio. Antes de editar, lea las "
         "tareas. Pida confirmación al usuario antes de eliminar o sobrescribir. Los cambios no "
-        "se escriben en disco hasta llamar a guardar."
+        "se escriben en disco hasta llamar a guardar. Antes de guardar un proyecto por primera "
+        "vez o con otro nombre, pregunte al usuario la carpeta y el nombre del archivo y espere "
+        "su respuesta: nunca elija la ruta por su cuenta."
     ),
 )
 proyecto = Proyecto()
@@ -57,7 +59,10 @@ def listar_tareas() -> list[dict]:
 
 @mcp.tool()
 def crear_cronograma(fecha_inicio: str, tareas: list[Tarea], feriados: list[str] | None = None) -> dict:
-    """Crea un proyecto nuevo. Fechas en formato AAAA-MM-DD. No lo guarda en disco."""
+    """Crea un proyecto nuevo. Fechas en formato AAAA-MM-DD. No lo guarda en disco.
+
+    Al terminar, pregunte al usuario en qué carpeta y con qué nombre quiere guardarlo.
+    """
     return proyecto.crear_cronograma(fecha_inicio, [t.model_dump() for t in tareas], feriados)
 
 
@@ -148,7 +153,11 @@ def guardar_linea_base() -> str:
 
 @mcp.tool()
 def guardar_proyecto(ruta: str | None = None, sobrescribir: bool = False) -> str:
-    """Guarda el proyecto; con `ruta` hace 'Guardar como' .mpp."""
+    """Guarda el proyecto; con `ruta` hace 'Guardar como' .mpp.
+
+    `ruta` es la ruta completa que indicó el usuario. Si no la ha indicado, pregúntesela
+    antes de llamar: no proponga Documentos ni otra carpeta como valor por defecto.
+    """
     return proyecto.guardar(ruta, sobrescribir)
 
 
