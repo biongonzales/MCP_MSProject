@@ -122,4 +122,4 @@ No distingue las tareas de esfuerzo continuo (LOE), y los umbrales son los de us
 
 ## Estado de las pruebas
 
-La lógica se probó con un simulador de MS Project (`python -m pytest`, requiere `pip install pytest`). En una PC con Windows se comprobó la instalación de dependencias, la creación de la configuración y la carga del servidor. **Aún no se ha confirmado la conexión desde Claude Desktop ni se ha probado contra un MS Project real.**
+La lógica se probó con un simulador de MS Project (`python -m pytest`, requiere `pip install pytest`). En una PC con Windows se comprobó la instalación de dependencias, la creación de la configuración y la carga del servidor. La conexión desde Claude Desktop funcionó en esa PC. Las correcciones posteriores (hora de inicio a las 08:00) están probadas solo con el simulador.

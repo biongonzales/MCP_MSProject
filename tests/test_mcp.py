@@ -3,7 +3,7 @@
 Ejecutar desde la carpeta del proyecto:  python -m pytest
 """
 import asyncio
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -162,3 +162,13 @@ def test_dcma_con_linea_base_incumplida():
 
     r = {p["punto"]: p["resultado"] for p in informe["puntos"]}
     assert r[11] == r[14] == r[9] == "NO CUMPLE" and r[12] == "NO EVALUABLE"
+
+
+def test_inicio_a_las_08_sin_desfase_de_zona_horaria():
+    app = App()
+    Proyecto(app).crear_cronograma("2027-01-11", PLAN)
+    p = app.ActiveProject
+    # pywin32 convierte a UTC antes de entregar la fecha a Project: la hora no debe moverse.
+    assert p.ProjectStart.utcoffset() == timedelta(0)
+    assert p.ProjectStart.astimezone(timezone.utc).hour == 8
+    assert (p.DefaultStartTime, p.DefaultFinishTime) == ("08:00", "17:00")

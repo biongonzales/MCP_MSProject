@@ -1,7 +1,7 @@
 """Acceso a MS Project de escritorio mediante automatización COM (solo Windows)."""
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from dcma import evaluar
@@ -37,7 +37,9 @@ def _fecha(valor) -> str | None:
 
 def _a_datetime(texto: str, hora: int = 8) -> datetime:
     d = date.fromisoformat(texto)
-    return datetime(d.year, d.month, d.day, hora)
+    # pywin32 pasa las fechas a UTC antes de entregarlas a COM y trata las que no
+    # tienen zona como hora local. Marcarlas como UTC conserva la hora escrita.
+    return datetime(d.year, d.month, d.day, hora, tzinfo=timezone.utc)
 
 
 class Proyecto:
@@ -248,6 +250,8 @@ class Proyecto:
         app = self.app
         p = app.Projects.Add()
         p.NewTasksCreatedAsManual = False
+        p.DefaultStartTime = "08:00"
+        p.DefaultFinishTime = "17:00"
         p.ProjectStart = inicio
         for dia in dias_libres:
             p.Calendar.Exceptions.Add(Type=_PJ_DIARIO, Start=dia, Finish=dia)
