@@ -10,20 +10,50 @@ Permite que Claude cree, edite y revise cronogramas en **MS Project de escritori
 
 ## Instalación
 
-1. Descomprima la carpeta en `C:\mcp\msproject-mcp`.
-2. En PowerShell, ejecute:
+Todos los comandos se ejecutan en **PowerShell** (menú Inicio, escriba `PowerShell`).
+
+### 1. Descargar
+
+Con Git:
+
+```powershell
+git clone https://github.com/biongonzales/MCP_MSProject.git C:\mcp\msproject-mcp
+```
+
+Sin Git: en GitHub use **Code → Download ZIP** y descomprima de modo que `server.py` quede directamente en `C:\mcp\msproject-mcp`.
+
+### 2. Instalar las dependencias
+
+Un comando a la vez:
 
 ```powershell
 cd C:\mcp\msproject-mcp
+```
+
+```powershell
 python -m venv .venv
+```
+
+```powershell
 .venv\Scripts\pip install -r requirements.txt
+```
+
+Debe terminar con `Successfully installed ...`. El aviso `A new release of pip is available` se puede ignorar.
+
+### 3. Comprobar el servidor
+
+```powershell
+.venv\Scripts\python.exe -c "import server; print('Servidor OK')"
 ```
 
 ## Conectar con Claude Desktop
 
-En Claude Desktop: **Configuración → Desarrollador → Editar configuración**. Agregue en `claude_desktop_config.json` (si ya hay otros servidores, añada solo la entrada `ms-project`):
+Algunas versiones tienen **Ajustes → Desarrollador → Editar configuración**; otras no muestran "Desarrollador". El bloque siguiente funciona en ambos casos: crea `claude_desktop_config.json` en la ruta clásica y en la de la app empaquetada (`Packages\Claude_*`), sin modificar archivos existentes.
 
-```json
+**No use** `~/.claude/settings.json` (Ajustes → Code): ese archivo es de Claude Code.
+
+```powershell
+$json = @'
 {
   "mcpServers": {
     "ms-project": {
@@ -32,9 +62,20 @@ En Claude Desktop: **Configuración → Desarrollador → Editar configuración*
     }
   }
 }
+'@
+$dirs = @("$env:APPDATA\Claude")
+$dirs += Get-ChildItem "$env:LOCALAPPDATA\Packages" -Filter "Claude_*" -Directory -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName)\LocalCache\Roaming\Claude" }
+foreach ($d in $dirs) {
+  New-Item -ItemType Directory -Force $d | Out-Null
+  $f = "$d\claude_desktop_config.json"
+  if (Test-Path $f) { "Ya existe, no se modifica: $f" }
+  else { Set-Content -Path $f -Value $json -Encoding ascii; "Creado: $f" }
+}
 ```
 
-Cierre Claude Desktop por completo (también desde el icono junto al reloj) y vuelva a abrirlo.
+Si responde **"Ya existe"**, abra ese archivo con `notepad "ruta"` y agregue solo la entrada `ms-project` dentro de `mcpServers`.
+
+Cierre Claude Desktop por completo (clic derecho en el icono junto al reloj, o en la flecha `^`, → **Salir**) y vuelva a abrirlo. Abra un chat nuevo de la pestaña de chat, con MS Project abierto.
 
 ## Conectar con Claude Code
 
@@ -81,4 +122,4 @@ No distingue las tareas de esfuerzo continuo (LOE), y los umbrales son los de us
 
 ## Estado de las pruebas
 
-La lógica se probó con un simulador de MS Project (`python -m pytest`, requiere `pip install pytest`). **Aún no se ha probado contra un MS Project real.**
+La lógica se probó con un simulador de MS Project (`python -m pytest`, requiere `pip install pytest`). En una PC con Windows se comprobó la instalación de dependencias, la creación de la configuración y la carga del servidor. **Aún no se ha confirmado la conexión desde Claude Desktop ni se ha probado contra un MS Project real.**
